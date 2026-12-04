@@ -614,8 +614,10 @@ h1, h2, h3, h4, h5, h6 {
 
 .tumor-label.glioma { background-color: rgba(139, 92, 246, 0.15); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.3); }
 .tumor-label.meningioma { background-color: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
-.tumor-label.pituitary { background-color: rgba(236, 72, 153, 0.15); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.3); }
-.tumor-label.healthy { background-color: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+.tumor-label.pituitary,
+.tumor-label.pituitarytumor { background-color: rgba(236, 72, 153, 0.15); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.3); }
+.tumor-label.healthy,
+.tumor-label.notumor { background-color: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
 
 /* --- Upload & Analyze Workspace --- */
 .workspace-layout {
@@ -696,11 +698,11 @@ h1, h2, h3, h4, h5, h6 {
     transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
-/* Background image presets using high quality abstract or scan layouts */
-.sample-item[data-sample="glioma"] { background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"><rect width="60" height="60" fill="%231a1a1a"/><circle cx="30" cy="30" r="18" fill="none" stroke="%23333" stroke-width="2"/><ellipse cx="25" cy="24" rx="5" ry="4" fill="%23c084fc" opacity="0.6"/></svg>'); }
-.sample-item[data-sample="meningioma"] { background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"><rect width="60" height="60" fill="%231a1a1a"/><circle cx="30" cy="30" r="18" fill="none" stroke="%23333" stroke-width="2"/><ellipse cx="38" cy="28" rx="4" ry="4" fill="%2360a5fa" opacity="0.6"/></svg>'); }
-.sample-item[data-sample="pituitary"] { background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"><rect width="60" height="60" fill="%231a1a1a"/><circle cx="30" cy="30" r="18" fill="none" stroke="%23333" stroke-width="2"/><circle cx="30" cy="42" r="3" fill="%23f472b6" opacity="0.6"/></svg>'); }
-.sample-item[data-sample="healthy"] { background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"><rect width="60" height="60" fill="%231a1a1a"/><circle cx="30" cy="30" r="18" fill="none" stroke="%23333" stroke-width="2"/></svg>'); }
+/* Real held-out MRI sample thumbnails */
+.sample-item[data-sample="glioma"] { background-image: url('samples/glioma.png'); }
+.sample-item[data-sample="meningioma"] { background-image: url('samples/meningioma.png'); }
+.sample-item[data-sample="pituitary"] { background-image: url('samples/pituitary.png'); }
+.sample-item[data-sample="healthy"] { background-image: url('samples/healthy.png'); }
 
 .sample-item:hover {
     transform: scale(1.02);
@@ -1482,4 +1484,126 @@ input:checked + .slider:before {
 }
 ::-webkit-scrollbar-thumb:hover {
     background-color: rgba(255, 255, 255, 0.15);
+}
+
+/* --- Medical Disclaimer Banner & Evaluation Components --- */
+.medical-disclaimer-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 2rem;
+    background: rgba(245, 158, 11, 0.12);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fbbf24;
+    font-size: 0.78rem;
+    line-height: 1.4;
+}
+
+.light-theme .medical-disclaimer-banner {
+    color: #92400e;
+    background: rgba(245, 158, 11, 0.16);
+}
+
+.status-indicator.offline .pulse-dot,
+.status-indicator.offline .pulse-dot::after {
+    background-color: var(--accent-orange);
+}
+
+.eval-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.cm-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+    font-size: 0.8rem;
+}
+
+.cm-table th,
+.cm-table td {
+    padding: 0.65rem 0.5rem;
+    border: 1px solid var(--border-color);
+}
+
+.cm-table th {
+    color: var(--text-secondary);
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.cm-cell-diag {
+    background: rgba(16, 185, 129, 0.18);
+    color: #34d399;
+    font-weight: 700;
+}
+
+.cm-cell-off {
+    background: rgba(239, 68, 68, 0.12);
+    color: #fca5a5;
+}
+
+.cm-cell-zero {
+    color: var(--text-muted);
+}
+
+.prob-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin-top: 0.75rem;
+}
+
+.prob-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.78rem;
+}
+
+.prob-row-head {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-secondary);
+}
+
+.prob-bar-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+}
+
+.prob-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+    border-radius: 999px;
+}
+
+.figures-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+}
+
+.figure-thumb {
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.figure-thumb img {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.figure-thumb p {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    padding: 0.5rem 0.75rem;
 }

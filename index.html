@@ -28,7 +28,7 @@
                 </div>
                 <div class="logo-text">
                     <h2>NeuroScan <span>AI</span></h2>
-                    <p>Clinical Intelligence Platform</p>
+                    <p>MRI Research &amp; XAI Lab</p>
                 </div>
             </div>
 
@@ -62,8 +62,8 @@
                         <i class="fa-solid fa-user-doctor"></i>
                     </div>
                     <div class="user-info">
-                        <h4>Dr. Sarah Connolly</h4>
-                        <p>Senior Radiologist</p>
+                        <h4>BrainTumorCNN v1</h4>
+                        <p>PyTorch + Grad-CAM Prototype</p>
                     </div>
                 </div>
             </div>
@@ -78,13 +78,9 @@
                     <input type="text" placeholder="Search patients, scans, reports...">
                 </div>
                 <div class="header-actions">
-                    <div class="status-indicator online">
+                    <div class="status-indicator online" id="backendStatusIndicator">
                         <span class="pulse-dot"></span>
-                        <span>AI Inference: GPU Active</span>
-                    </div>
-                    <div class="notification-badge">
-                        <i class="fa-solid fa-bell"></i>
-                        <span class="badge">2</span>
+                        <span id="backendStatusText">Checking PyTorch Backend...</span>
                     </div>
                     <button class="btn btn-secondary theme-toggle-btn" id="themeToggle">
                         <i class="fa-solid fa-moon"></i>
@@ -92,57 +88,124 @@
                 </div>
             </header>
 
+            <!-- Mandatory Medical Disclaimer -->
+            <div class="medical-disclaimer-banner" role="alert">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>
+                    <strong>Medical &amp; Research Disclaimer:</strong> Educational ML prototype only —
+                    not clinically validated or FDA/CE-cleared, and must <strong>never</strong> be used
+                    for patient diagnosis or treatment decisions.
+                </span>
+            </div>
+
             <!-- Content Views (Tabs) -->
             <div class="view-viewport">
 
                 <!-- 1. DASHBOARD VIEW -->
                 <section class="content-view active" id="view-dashboard">
                     <div class="view-header">
-                        <h1>Clinical Dashboard</h1>
-                        <p>Real-time analytics and patient scan log</p>
+                        <h1>Model Evaluation &amp; Test Showcase</h1>
+                        <p>Real held-out test metrics from the trained PyTorch BrainTumorCNN and verified test-set sample scans</p>
                     </div>
 
-                    <!-- Statistics Cards -->
+                    <!-- Statistics Cards (populated from evaluation_metrics.json) -->
                     <div class="stats-grid">
                         <div class="stat-card">
-                            <div class="stat-icon purple-glow"><i class="fa-solid fa-folder-open"></i></div>
+                            <div class="stat-icon green-glow"><i class="fa-solid fa-bullseye"></i></div>
                             <div class="stat-info">
-                                <h3>1,248</h3>
-                                <p>Total Scans Analyzed</p>
+                                <h3 id="metricTestAcc">--</h3>
+                                <p>Held-Out Test Accuracy</p>
                             </div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-icon red-glow"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                            <div class="stat-icon purple-glow"><i class="fa-solid fa-scale-balanced"></i></div>
                             <div class="stat-info">
-                                <h3>384</h3>
-                                <p>Tumors Detected</p>
+                                <h3 id="metricMacroF1">--</h3>
+                                <p>Test Macro F1-Score</p>
                             </div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-icon green-glow"><i class="fa-solid fa-circle-check"></i></div>
+                            <div class="stat-icon blue-glow"><i class="fa-solid fa-layer-group"></i></div>
                             <div class="stat-info">
-                                <h3>98.7%</h3>
-                                <p>AI Model Accuracy</p>
+                                <h3 id="metricSplitCounts">--</h3>
+                                <p>Train / Val / Test Split</p>
                             </div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-icon blue-glow"><i class="fa-solid fa-user-injured"></i></div>
+                            <div class="stat-icon red-glow"><i class="fa-solid fa-database"></i></div>
                             <div class="stat-info">
-                                <h3>86</h3>
-                                <p>Active Monitored Patients</p>
+                                <h3 id="metricDatasetScope">4 Classes</h3>
+                                <p id="metricDatasetCaption">Evaluating Benchmark</p>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Layout: Scan History and Recent Activity -->
+                    <!-- Confusion Matrix + Per-Class Precision/Recall/F1 -->
+                    <div class="eval-grid">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>Held-Out Test Confusion Matrix</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive" id="confusionMatrixContainer">
+                                    <p style="color: var(--text-muted); font-size: 0.85rem;">Loading evaluation metrics...</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>Precision, Recall &amp; F1-Score</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="patient-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Class</th>
+                                                <th>Precision</th>
+                                                <th>Recall</th>
+                                                <th>F1-Score</th>
+                                                <th>Support</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="perClassMetricsBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Evaluation Figures -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Training Curves, Metrics &amp; Grad-CAM Gallery</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="figures-grid">
+                                <div class="figure-thumb">
+                                    <img src="figures/01_training_curves.png" alt="Train vs Validation Loss and Accuracy">
+                                    <p>Train vs. Validation Loss &amp; Accuracy</p>
+                                </div>
+                                <div class="figure-thumb">
+                                    <img src="figures/02_confusion_matrix_and_metrics.png" alt="Confusion Matrix and Per-Class Metrics">
+                                    <p>Test Confusion Matrix &amp; Per-Class Metrics</p>
+                                </div>
+                                <div class="figure-thumb">
+                                    <img src="figures/03_gradcam_examples.png" alt="Real PyTorch Grad-CAM Examples">
+                                    <p>Held-Out Test Grad-CAM Overlays</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Layout: Held-Out Test Samples -->
                     <div class="dashboard-body">
-                        <!-- Patient Scan Log Table -->
                         <div class="card patient-log-card">
                             <div class="card-header">
-                                <h3>Recent Scan Registry</h3>
+                                <h3>Held-Out Test Sample Showcase (Demo Registry)</h3>
                                 <div class="card-actions">
-                                    <button class="btn btn-sm btn-outline"><i class="fa-solid fa-filter"></i> Filter</button>
-                                    <button class="btn btn-sm btn-primary" id="btnGoToUpload"><i class="fa-solid fa-plus"></i> New Scan</button>
+                                    <button class="btn btn-sm btn-primary" id="btnGoToUpload"><i class="fa-solid fa-plus"></i> Analyze Scan</button>
                                 </div>
                             </div>
                             <div class="card-body">
@@ -150,12 +213,12 @@
                                     <table class="patient-table">
                                         <thead>
                                             <tr>
-                                                <th>Patient ID</th>
-                                                <th>Name</th>
-                                                <th>Scan Date</th>
-                                                <th>Tumor Type</th>
-                                                <th>Confidence</th>
-                                                <th>Size (Volume)</th>
+                                                <th>Sample ID</th>
+                                                <th>Ground Truth</th>
+                                                <th>Source</th>
+                                                <th>Model Prediction</th>
+                                                <th>Softmax Score</th>
+                                                <th>Grad-CAM Extent</th>
                                                 <th>Status</th>
                                                 <th>Action</th>
                                             </tr>
@@ -190,12 +253,12 @@
                                     <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
                                     <h4>Drag and drop brain MRI scan</h4>
                                     <p>or click to browse local files</p>
-                                    <span class="file-types">Supports PNG, JPG, JPEG, or DICOM</span>
+                                    <span class="file-types">Supports PNG, JPG, JPEG, BMP, WEBP</span>
                                 </div>
 
                                 <!-- Sample Images Quick Selection -->
                                 <div class="sample-selection">
-                                    <p class="section-label">Or analyze standard clinical samples:</p>
+                                    <p class="section-label">Or inspect held-out test MRI samples:</p>
                                     <div class="sample-grid">
                                         <div class="sample-item" data-sample="glioma">
                                             <span class="sample-badge glioma-badge">Glioma</span>
@@ -247,7 +310,7 @@
                                 <div class="viewer-tabs">
                                     <button class="viewer-tab active" data-viewer-mode="mri">MRI Scan</button>
                                     <button class="viewer-tab" data-viewer-mode="xai">Grad-CAM (Explainable AI)</button>
-                                    <button class="viewer-tab" data-viewer-mode="segment">Segmentation</button>
+                                    <button class="viewer-tab" data-viewer-mode="segment">Grad-CAM Saliency</button>
                                 </div>
                             </div>
                             <div class="card-body viewer-display-container">
@@ -283,13 +346,14 @@
                                         <span class="confidence-percentage" id="resultsConfidence">98.4% Confidence</span>
                                     </div>
                                     <div class="confidence-bar-bg">
-                                        <div class="confidence-bar-fill" id="resultsBarFill" style="width: 98.4%;"></div>
+                                        <div class="confidence-bar-fill" id="resultsBarFill" style="width: 0%;"></div>
                                     </div>
+                                    <div class="prob-list" id="classProbabilities"></div>
                                 </div>
 
                                 <hr class="card-divider">
 
-                                <p class="section-label">Quantitative Measurement</p>
+                                <p class="section-label">Grad-CAM Saliency Extent (Approx.)</p>
                                 <div class="measurements-grid">
                                     <div class="measure-box">
                                         <span class="measure-label">Tumor Width</span>
@@ -321,22 +385,18 @@
 
                                 <div class="report-box">
                                     <div class="report-header">
-                                        <h4>AI Medical Report</h4>
+                                        <h4>Model Findings Summary</h4>
                                         <button class="btn btn-sm btn-secondary" id="btnEditReport"><i class="fa-solid fa-edit"></i> Edit</button>
                                     </div>
-                                    <textarea class="report-text" id="reportTextArea" readonly>Tumor Type: Pituitary Tumor
-Confidence: 98.4%
-Tumor Size: 3.2 x 2.8 cm (Area: 8.96 cm², Volume: ~12.5 cm³)
-Location: Sellar Region
-Recommendation: Consult neurosurgeon. Perform visual field exam due to optic chiasm proximity. Schedule follow-up scan in 3 months.</textarea>
+                                    <textarea class="report-text" id="reportTextArea" readonly></textarea>
                                 </div>
 
                                 <div class="results-actions">
                                     <button class="btn btn-secondary btn-full" id="btnDownloadReportPDF">
-                                        <i class="fa-solid fa-file-pdf"></i> Download PDF Report
+                                        <i class="fa-solid fa-file-lines"></i> Export Findings Report
                                     </button>
                                     <button class="btn btn-primary btn-full" id="btnSaveToRegistry">
-                                        <i class="fa-solid fa-save"></i> Save to Patient Registry
+                                        <i class="fa-solid fa-save"></i> Add to Demo Log
                                     </button>
                                 </div>
                             </div>
@@ -460,7 +520,8 @@ Recommendation: Consult neurosurgeon. Perform visual field exam due to optic chi
         </main>
     </div>
 
-    <!-- Script Entry Point -->
+    <!-- Precomputed static fallback data + Script Entry Point -->
+    <script src="static_data.js"></script>
     <script src="main.js"></script>
 
 
