@@ -16,7 +16,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.134.0/examples/js/controls/OrbitControls.js"></script>
     <!-- Custom Style -->
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body class="dark-theme">
     <div class="app-container">
@@ -520,9 +520,11 @@
         </main>
     </div>
 
-    <!-- Precomputed static fallback data + Script Entry Point -->
-    <script src="static_data.js"></script>
-    <script src="main.js"></script>
+    <!-- Precomputed static fallback data + In-Browser CNN + Script Entry Point -->
+    <script src="static_data.js?v=2"></script>
+    <script src="model_weights.js?v=2"></script>
+    <script src="browser_inference.js?v=2"></script>
+    <script src="main.js?v=2"></script>
 
 
 </body>

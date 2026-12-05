@@ -98,6 +98,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     async function probeBackendBase() {
+        const isLocalHost = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+        if (!isLocalHost && window.location.protocol !== 'file:') {
+            return null;
+        }
         const candidates = window.location.protocol === 'file:'
             ? ['http://127.0.0.1:5000', 'http://localhost:5000']
             : ['', 'http://127.0.0.1:5000'];
@@ -132,9 +136,12 @@ document.addEventListener('DOMContentLoaded', () => {
             statusText.innerText = `PyTorch Backend Connected (${String(health.device || 'cpu').toUpperCase()})`;
         } else {
             backendConnected = false;
-            statusEl.classList.remove('online');
-            statusEl.classList.add('offline');
-            statusText.innerText = 'Static Demo Mode (Precomputed PyTorch Outputs)';
+            const browserReady = window.NeuroScanBrowserCNN && window.NeuroScanBrowserCNN.isReady();
+            statusEl.classList.toggle('offline', !browserReady);
+            statusEl.classList.toggle('online', Boolean(browserReady));
+            statusText.innerText = browserReady
+                ? 'In-Browser CNN Ready (Static Mode + Grad-CAM)'
+                : 'Static Demo Mode (Precomputed PyTorch Outputs)';
         }
 
         // Load evaluation metrics (live API -> static JSON -> embedded JS fallback for file://)
@@ -325,6 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
             analyzeUploadedBlob(file, file.name, loadedImageBase64);
         };
         reader.readAsDataURL(file);
+        mriFileInput.value = '';
     }
 
     document.querySelectorAll('.sample-item').forEach(item => {
@@ -380,23 +388,41 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        try {
-            const resp = await fetch(`${apiBase}/api/analyze`, { method: 'POST', body: formData });
-            const payload = await resp.json();
-            if (!resp.ok) {
-                throw new Error(payload.error || 'Inference request failed.');
+        if (backendConnected) {
+            try {
+                const resp = await fetch(`${apiBase}/api/analyze`, { method: 'POST', body: formData });
+                const payload = await resp.json();
+                if (!resp.ok) {
+                    throw new Error(payload.error || 'Inference request failed.');
+                }
+                presentInferenceResult(displaySrc, payload);
+                return;
+            } catch (err) {
+                console.warn('Flask backend failed, falling back to browser CNN:', err);
             }
-            presentInferenceResult(displaySrc, payload);
-        } catch (err) {
-            scanningOverlay.classList.add('hidden');
-            imageWrapper.classList.remove('hidden');
-            const sourceImg = document.getElementById('sourceMriImage');
-            sourceImg.src = displaySrc;
-            showToast(
-                'PyTorch Flask backend is not running. Start "python app.py" (http://127.0.0.1:5000) to run live CNN + Grad-CAM inference on custom uploads, or select one of the 4 precomputed samples.',
-                true
-            );
         }
+
+        if (window.NeuroScanBrowserCNN && window.NeuroScanBrowserCNN.isReady()) {
+            try {
+                const payload = await window.NeuroScanBrowserCNN.analyzeDataUrl(displaySrc, filename);
+                presentInferenceResult(displaySrc, payload);
+                return;
+            } catch (err) {
+                scanningOverlay.classList.add('hidden');
+                emptyViewerMessage.classList.remove('hidden');
+                showToast(err.message || 'Could not analyze uploaded image.', true);
+                return;
+            }
+        }
+
+        scanningOverlay.classList.add('hidden');
+        imageWrapper.classList.remove('hidden');
+        const sourceImg = document.getElementById('sourceMriImage');
+        sourceImg.src = displaySrc;
+        showToast(
+            'PyTorch Flask backend is not running and browser CNN weights are unavailable. Start "python app.py" or select one of the 4 precomputed samples.',
+            true
+        );
     }
 
     function presentInferenceResult(imgSrc, payload) {

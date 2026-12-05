@@ -622,9 +622,13 @@ h1, h2, h3, h4, h5, h6 {
 /* --- Upload & Analyze Workspace --- */
 .workspace-layout {
     display: grid;
-    grid-template-columns: 320px 1fr 340px;
-    gap: 1.5rem;
+    grid-template-columns: minmax(270px, 310px) minmax(0, 1fr);
+    gap: 1.25rem;
     align-items: start;
+}
+
+.workspace-layout:has(#resultsCard:not(.hidden)) {
+    grid-template-columns: minmax(250px, 290px) minmax(340px, 1fr) minmax(280px, 320px);
 }
 
 .section-label {
@@ -824,22 +828,34 @@ input:checked + .slider:before {
     height: 520px;
     display: flex;
     flex-direction: column;
+    min-width: 0;
+}
+
+.viewer-card .card-header {
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.viewer-card .card-header h3 {
+    white-space: nowrap;
 }
 
 .viewer-tabs {
     display: flex;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0.4rem;
 }
 
 .viewer-tab {
     background: transparent;
     border: none;
     color: var(--text-muted);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 500;
     cursor: pointer;
-    padding: 0.2rem 0.5rem;
-    border-radius: 4px;
+    padding: 0.3rem 0.55rem;
+    border-radius: 6px;
+    white-space: nowrap;
     transition: all 0.2s;
 }
 
@@ -1606,4 +1622,26 @@ input:checked + .slider:before {
     font-size: 0.75rem;
     color: var(--text-secondary);
     padding: 0.5rem 0.75rem;
+}
+
+@media (max-width: 1320px) {
+    .workspace-layout:has(#resultsCard:not(.hidden)) {
+        grid-template-columns: minmax(270px, 310px) minmax(0, 1fr);
+    }
+
+    .workspace-layout:has(#resultsCard:not(.hidden)) .results-card {
+        grid-column: 1 / -1;
+        height: auto;
+    }
+}
+
+@media (max-width: 960px) {
+    .workspace-layout,
+    .workspace-layout:has(#resultsCard:not(.hidden)) {
+        grid-template-columns: 1fr;
+    }
+
+    .viewer-card {
+        height: 440px;
+    }
 }
