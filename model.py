@@ -4,9 +4,12 @@ for 4-class Brain Tumor MRI classification (Glioma, Meningioma, No Tumor, Pituit
 
 from __future__ import annotations
 
+import base64
+import json
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import torch
 import torch.nn as nn
 
@@ -101,3 +104,76 @@ def load_checkpoint(
     model.to(device)
     model.eval()
     return model, ckpt
+
+
+def _fuse_conv_bn(conv: nn.Conv2d, bn: nn.BatchNorm2d) -> tuple[np.ndarray, np.ndarray]:
+    """Fold eval-mode BatchNorm2d parameters into Conv2d weights and bias."""
+    w = conv.weight.detach().cpu().float()
+    mean = bn.running_mean.detach().cpu().float()
+    var = bn.running_var.detach().cpu().float()
+    gamma = bn.weight.detach().cpu().float()
+    beta = bn.bias.detach().cpu().float()
+    scale = gamma / torch.sqrt(var + bn.eps)
+    w_fused = w * scale.view(-1, 1, 1, 1)
+    b_raw = conv.bias.detach().cpu().float() if conv.bias is not None else torch.zeros_like(mean)
+    b_fused = beta + (b_raw - mean) * scale
+    return w_fused.numpy().astype(np.float32), b_fused.numpy().astype(np.float32)
+
+
+def _encode_f32_b64(arr: np.ndarray) -> str:
+    contiguous = np.ascontiguousarray(arr, dtype="<f4")
+    return base64.b64encode(contiguous.tobytes()).decode("ascii")
+
+
+def export_browser_weights_js(
+    model: BrainTumorCNN,
+    output_path: str | Path,
+) -> Path:
+    """Export BatchNorm-fused CNN & classifier weights as `model_weights.js`
+    so static GitHub Pages / file:// deployments can run real BrainTumorCNN
+    inference and Grad-CAM directly in-browser when Flask is offline.
+    """
+    model.eval()
+    conv_layers = []
+    for name, block in (("conv1", model.conv1), ("conv2", model.conv2), ("conv3", model.conv3), ("conv4", model.conv4)):
+        conv_mod = block[0]
+        bn_mod = block[1]
+        w_f, b_f = _fuse_conv_bn(conv_mod, bn_mod)
+        conv_layers.append(
+            {
+                "name": name,
+                "out_channels": int(w_f.shape[0]),
+                "in_channels": int(w_f.shape[1]),
+                "k": int(w_f.shape[2]),
+                "w_b64": _encode_f32_b64(w_f),
+                "b_b64": _encode_f32_b64(b_f),
+            }
+        )
+
+    fc1 = model.classifier[2]
+    fc2 = model.classifier[5]
+    payload = {
+        "architecture": "BrainTumorCNN",
+        "img_size": IMAGE_SIZE,
+        "class_names": list(CLASS_NAMES),
+        "convs": conv_layers,
+        "fc1": {
+            "in_features": int(fc1.in_features),
+            "out_features": int(fc1.out_features),
+            "w_b64": _encode_f32_b64(fc1.weight.detach().cpu().numpy()),
+            "b_b64": _encode_f32_b64(fc1.bias.detach().cpu().numpy()),
+        },
+        "fc2": {
+            "in_features": int(fc2.in_features),
+            "out_features": int(fc2.out_features),
+            "w_b64": _encode_f32_b64(fc2.weight.detach().cpu().numpy()),
+            "b_b64": _encode_f32_b64(fc2.bias.detach().cpu().numpy()),
+        },
+    }
+    out = Path(output_path)
+    out.write_text(
+        "// Auto-generated fused BrainTumorCNN weights for static GitHub Pages inference\n"
+        f"window.NEUROSCAN_WEIGHTS = {json.dumps(payload)};\n",
+        encoding="utf-8",
+    )
+    return out

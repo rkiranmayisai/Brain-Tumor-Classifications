@@ -5,7 +5,9 @@ confusion matrix / classification metrics reporting, and Grad-CAM figure generat
 from __future__ import annotations
 
 import argparse
+import base64
 from datetime import datetime, timezone
+import io
 import json
 from pathlib import Path
 import random
@@ -39,7 +41,7 @@ from dataset import (
     load_and_split_dataset,
 )
 from gradcam import GradCAM, analyze_pil_image
-from model import BrainTumorCNN, load_checkpoint, save_checkpoint
+from model import BrainTumorCNN, export_browser_weights_js, load_checkpoint, save_checkpoint
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -48,6 +50,7 @@ DEFAULT_MODEL_PATH = PROJECT_ROOT / "models" / "brain_tumor_cnn.pth"
 DEFAULT_METRICS_PATH = PROJECT_ROOT / "evaluation_metrics.json"
 DEFAULT_SHOWCASE_PATH = PROJECT_ROOT / "static_model_showcase.json"
 DEFAULT_STATIC_JS_PATH = PROJECT_ROOT / "static_data.js"
+DEFAULT_WEIGHTS_JS_PATH = PROJECT_ROOT / "model_weights.js"
 FIGURES_DIR = PROJECT_ROOT / "figures"
 SAMPLES_DIR = PROJECT_ROOT / "samples"
 
@@ -217,9 +220,13 @@ def _export_test_samples_and_gradcam(
                 tensor = eval_tf(rgb).unsqueeze(0).to(device)
                 cam_raw = gradcam.generate(tensor, output_size=(IMAGE_SIZE, IMAGE_SIZE))
                 mri_np = np.asarray(rgb.resize((IMAGE_SIZE, IMAGE_SIZE)), dtype=np.uint8)
+                src_buf = io.BytesIO()
+                rgb.save(src_buf, format="PNG")
+                source_b64 = base64.b64encode(src_buf.getvalue()).decode("ascii")
 
             sample_key = "healthy" if cls == "notumor" else cls
             analysis["sample_image_url"] = f"samples/{dest_name}"
+            analysis["source_image_png"] = f"data:image/png;base64,{source_b64}"
             analysis["ground_truth"] = DISPLAY_LABELS[cls]
             analysis["inference_mode"] = "precomputed_pytorch_test_sample"
             showcase[sample_key] = analysis
@@ -458,6 +465,7 @@ def train_and_evaluate(
         f"window.NEUROSCAN_SHOWCASE = {showcase_json};\n",
         encoding="utf-8",
     )
+    export_browser_weights_js(best_model, DEFAULT_WEIGHTS_JS_PATH)
 
     print(
         f"\nHeld-out Test Accuracy: {test_stats['accuracy'] * 100:.2f}% | "
